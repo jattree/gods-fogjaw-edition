@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/webp" href="art/fogjaw.webp">
+<title>Gods – Fogjaw Edition patcher</title>
+<meta name="theme-color" content="#101310">
+<link rel="stylesheet" href="patcher.css">
+</head>
+<body>
+<header class="mast">
+  <div class="wrap mast-inner"><span class="brand"><img src="art/fogjaw.webp" alt="" width="144" height="69"> Fogjaw Games</span>
+    <span class="platform">ZX Spectrum Next</span></div>
+</header>
+<main class="wrap">
+  <section class="hero" aria-labelledby="game">
+    <div class="hero-copy">
+      <h1 id="game"><span class="wordmark">GODS</span><span class="edition">Fogjaw Edition</span></h1>
+      <p>Turn your original Atari ST disks into a playable ZX Spectrum Next game. Bring your soundtracks along.</p>
+      <a class="jump" href="#originals">Select your disks</a>
+    </div>
+    <div class="disk-art"><img src="art/disks.webp" width="804" height="571" alt=""></div>
+  </section>
+  <div class="workbench">
+    <div id="rows">
+      <section id="originals" aria-labelledby="disks-title">
+        <h2 id="disks-title">Game disks</h2><p class="section-note">Choose both ST disk images to build the game.</p>
+        <div id="disks"></div>
+      </section>
+      <section aria-labelledby="sound-title">
+        <h2 id="sound-title">Music &amp; sound effects</h2><p class="section-note">Add any of these sources to include their audio.</p>
+        <div id="audio-sources"></div>
+      </section>
+    </div>
+    <aside aria-labelledby="build-title"><section id="build">
+      <h2 id="build-title">Your build</h2>
+      <div class="meter" aria-hidden="true"><i></i><i></i></div>
+      <div class="counts"><span>Game disks</span><strong id="disk-count">0 / 2</strong>
+        <span>Audio sources</span><strong id="audio-count">0 / 4</strong></div>
+      <p id="will">Choose both Atari ST disks to begin.</p>
+      <button id="go" class="go" disabled>Build gods.zip</button>
+      <ul id="stages" aria-live="polite"></ul>
+      <div id="result" aria-live="polite"></div>
+      <details id="logbox" class="hidden"><summary>Build log</summary><pre id="log"></pre></details>
+      <div class="local"><p id="ready" role="status">Loading the checker (about 15 MB on first use)…</p>
+      <p>Your files stay on this computer.</p></div>
+    </section></aside>
+  </div>
+</main>
+<script>
+const ROWS = [
+  { id: "st1", title: "Atari ST disk 1", req: true, many: false,
+    what: "The intro, menus, fonts and the game program. A Pasti .stx or raw .st disk image, or a zip holding one." },
+  { id: "st2", title: "Atari ST disk 2", req: true, many: false,
+    what: "The levels, sprites and screens. A Pasti .stx or raw .st disk image, or a zip holding one." },
+  { id: "am1", title: "Amiga disk 1", req: false, many: false,
+    what: "The sound effects and the Amiga title song. An .ipf, .adf or WHDLoad Disk.1, or a zip holding one." },
+  { id: "lapc1", title: "Roland soundtrack", req: false, many: true,
+    what: "The DOS game's music (its disk01.img, or the PTITLE.RL and PGODSRLA-G.RL files) and the Roland CM-32L ROMs (MAME's cm32l set). A folder or a zip." },
+  { id: "snes", title: "SNES soundtrack", req: false, many: true,
+    what: "The snesmusic.org Gods SPC set (16 files). A folder or a zip." },
+  { id: "md", title: "Mega Drive soundtrack", req: false, many: true,
+    what: "The Project 2612 Gods set rendered to FLAC (13 files). A folder or a zip." },
+];
+const state = {};                     // row id -> the checker's verdict
+const selections = new Map();         // keep File handles so soundtrack files can be added from different folders
+const worker = new Worker("worker.js");
+const $ = (s, e = document) => e.querySelector(s);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls;
+                                 if (text !== undefined) e.textContent = text; return e; };
+const size = n => n >= 1048576 ? (n / 1048576).toFixed(1) + " MB" : n >= 1024 ? Math.ceil(n / 1024) + " KB" : n + " bytes";
+let ready = false, building = false, t0 = 0, lastStage = null, zipUrl = null;
+
+function rowHtml(r, i) {
+  const d = el("section", "src"); d.id = "row-" + r.id;
+  const h = el("div", "head");
+  h.append(el("span", "num", String(i + 1).padStart(2, "0")), el("h3", "title", r.title),
+           el("span", "tag" + (r.req ? " req" : ""), r.req ? "required" : "optional"));
+  d.append(h, el("p", "what", r.what));
+  const c = el("div", "ctl");
+  const pick = el("label", "btn"); pick.append(r.many ? "Add files" : "Choose file");
+  const inp = el("input"); inp.type = "file"; if (r.many) inp.multiple = true; pick.append(inp);
+  c.append(pick);
+  if (r.many) {
+    const fold = el("label", "btn"); fold.append("Add a folder");
+    const fi = el("input"); fi.type = "file"; fi.webkitdirectory = true; fold.append(fi); c.append(fold);
+    fi.onchange = () => { take(r.id, [...fi.files]); fi.value = ""; };
+  }
+  const clear = el("button", "plain", "Clear"); clear.disabled = true; clear.id = "clear-" + r.id;
+  c.append(clear, el("span", "hint", "or drop " + (r.many ? "files, a folder or a zip" : "it") + " here"));
+  const verdict = el("div", "res"); verdict.setAttribute("aria-live", "polite");
+  d.append(c, verdict, el("div", "look"));
+  inp.onchange = () => { take(r.id, [...inp.files]); inp.value = ""; };
+  clear.onclick = () => { invalidateDownload(); selections.delete(r.id); delete state[r.id]; worker.postMessage({ op: "clear", row: r.id }); show(r.id); };
+  d.ondragover = e => { e.preventDefault(); d.classList.add("over"); };
+  d.ondragleave = () => d.classList.remove("over");
+  d.ondrop = async e => { e.preventDefault(); d.classList.remove("over"); take(r.id, await dropped(e.dataTransfer)); };
+  return d;
+}
+
+async function dropped(dt) {         // files, and folders' files (read recursively)
+  const out = [], walk = async (entry, path) => {
+    if (entry.isFile) { const f = await new Promise((ok, no) => entry.file(ok, no)); out.push({ f, path: path + f.name }); }
+    else if (entry.isDirectory) {
+      const rd = entry.createReader();
+      for (;;) { const batch = await new Promise((ok, no) => rd.readEntries(ok, no)); if (!batch.length) break;
+                 for (const e of batch) await walk(e, path + entry.name + "/"); }
+    }
+  };
+  const entries = [...dt.items].map(i => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean);
+  if (!entries.length) return [...dt.files];
+  for (const e of entries) await walk(e, "");
+  return out;
+}
+
+let takeRequest = 0;
+async function take(row, list) {
+  if (building || !list.length) return;
+  invalidateDownload();
+  const many = ROWS.find(r => r.id === row).many;
+  const selection = new Map(many ? selections.get(row) : []);
+  for (const x of list) {
+    const file = x.f || x;
+    selection.set(x.path || file.webkitRelativePath || file.name, file);
+  }
+  selections.set(row, selection);
+  const request = ++takeRequest;
+  state[row] = { status: "busy", count: selection.size, request };
+  show(row);
+  const files = [];
+  try {
+    for (const [name, file] of selection) {
+      files.push({ name, data: await file.arrayBuffer() });
+      if (selections.get(row) !== selection) return;
+    }
+    worker.postMessage({ op: "check", row, files, request }, files.map(f => f.data));
+  } catch (error) {
+    if (selections.get(row) !== selection) return;
+    worker.postMessage({ op: "clear", row });
+    state[row] = { status: "bad", verdict: String(error) };
+    show(row);
+  }
+}
+
+function show(row) {
+  const r = ROWS.find(r => r.id === row), d = $("#row-" + row), res = $(".res", d), s = state[row];
+  res.replaceChildren(); d.classList.remove("ok", "bad");
+  $("#clear-" + row).disabled = !s || s.status === "busy";
+  if (!s) { tick(row); return update(); }
+  if (s.status === "busy") {
+    res.append(el("p", "v busy", ready ? "Checking " + (s.count > 1 ? s.count + " files" : "the file") + "..."
+                                       : "Waiting for the checker to be ready..."));
+    return update();
+  }
+  d.classList.add(s.status === "ok" || s.status === "warn" ? "ok" : s.status === "bad" ? "bad" : "x");
+  if (s.items || s.verdict) res.append(el("p", "v " + (s.status === "partial" ? "bad" : s.items ? s.status : "bad"), s.verdict));
+  const files = s.files || [];
+  const ticked = f => s.items && known[row] && known[row].some(k => k.md5 === f.md5);
+  const muted = files.filter(f => s.items && (f.cls === "muted" || (ticked(f) && f.cls === "ok")));
+  for (const f of files) if (!muted.includes(f)) res.append(fileBox(f));
+  if (muted.length) {
+    const det = el("details"); det.append(el("summary", "", muted.length + " file" + (muted.length > 1 ? "s" : "") +
+      " taken or not needed"));
+    for (const f of muted) det.append(el("div", "", f.name + " (" + size(f.size) + "): " + f.verdict));
+    res.append(det);
+  }
+  tick(row);
+  update();
+}
+
+function fileBox(f) {
+  const b = el("div", "file");
+  const n = el("div", "fname", f.name + " "); n.append(el("span", "size", size(f.size))); b.append(n);
+  const h = el("div", "hash");
+  h.append(el("span", "", "MD5"), el("code", "", f.md5), el("span", "", "SHA-256"), el("code", "", f.sha256));
+  b.append(h, el("p", "v " + f.cls, f.verdict));
+  return b;
+}
+
+function invalidateDownload() {
+  if (zipUrl) URL.revokeObjectURL(zipUrl);
+  zipUrl = null;
+  $("#result").replaceChildren();
+  $("#stages").replaceChildren();
+  $("#logbox").classList.add("hidden");
+}
+
+function update() {
+  $("#rows").inert = building;
+  const ok = id => state[id] && (state[id].status === "ok" || state[id].status === "warn");
+  const busy = Object.values(state).some(s => s.status === "busy");
+  $("#go").disabled = !ready || building || busy || !(ok("st1") && ok("st2"));
+  const disks = ROWS.slice(0, 2).filter(r => ok(r.id)).length;
+  $("#disk-count").textContent = disks + " / 2";
+  $("#audio-count").textContent = ROWS.slice(2).filter(r => ok(r.id)).length + " / 4";
+  document.querySelectorAll(".meter i").forEach((segment, i) => segment.classList.toggle("filled", !!ok(ROWS[i].id)));
+  $("#go").textContent = building ? "Building…" : "Build gods.zip";
+  const parts = [];
+  if (ok("am1")) parts.push("Amiga sound effects and title song");
+  for (const r of ROWS.slice(3)) if (ok(r.id)) parts.push(r.title);
+  $("#will").textContent = !(ok("st1") && ok("st2")) ? (disks ? "Choose the other Atari ST disk to begin." : "Choose both Atari ST disks to begin.")
+    : "Build the game with " + (parts.join(", ") || "no music or sound effects") + ".";
+}
+
+worker.onmessage = e => {
+  const m = e.data;
+  if (m.ready) {
+    ready = true; $("#ready").classList.add("online"); $("#ready").textContent = "The checker is ready.";
+    for (const r of ROWS) if (state[r.id]) show(r.id);
+  }
+  if (m.loading) $("#ready").textContent = m.loading;
+  if (m.checked && state[m.checked]?.request === m.request) { state[m.checked] = m.result; show(m.checked); }
+  if (m.log !== undefined) { $("#log").textContent += m.log + "\n"; }
+  if (m.stage) stageLine(m.stage);
+  if (m.done) finish(m);
+  if (m.error) {
+    building = false;
+    $("#result").replaceChildren(el("p", "bad", "Something went wrong: " + m.error));
+    $("#logbox").classList.remove("hidden"); update();
+  }
+};
+
+const STAGES = {
+  "making the levels": "Levels, sprites, HUD and screens from the ST disks",
+  "making the sound effects": "Sound effects and the Amiga title song from Amiga disk 1",
+  "making the intro": "Intro, menu, soundtrack picker and options screens from ST disk 1",
+  "checking every file": "Every file checked against the release",
+  "zip": "Making gods.zip",
+};
+function stageLine(text) {
+  const now = performance.now();
+  if (lastStage) { lastStage.className = "done"; lastStage.append(el("span", "t", "  " + ((now - lastStage.t) / 1000).toFixed(1) + " s")); }
+  const key = Object.keys(STAGES).find(k => text.startsWith(k));
+  const li = el("li", "now", key ? STAGES[key] : text); li.t = now;
+  $("#stages").append(li); lastStage = li;
+}
+
+$("#go").onclick = () => {
+  building = true; update();
+  $("#stages").replaceChildren(); $("#result").replaceChildren(); $("#log").textContent = "";
+  lastStage = null; t0 = performance.now();
+  stageLine("Copying the kit (gods.nex, the Fogjaw ident, the attract demo)");
+  worker.postMessage({ op: "build" });
+};
+
+function finish(m) {
+  building = false;
+  if (lastStage) { lastStage.className = "done"; lastStage = null; }
+  const s = m.summary, r = $("#result");
+  r.replaceChildren();
+  const secs = ((performance.now() - t0) / 1000).toFixed(0);
+  r.append(el("p", "", `${s.made} files made in ${secs} s. ${s.checked} checked. ${s.same} match the release exactly.`));
+  if (s.browser_matches) r.append(el("p", "", `${s.browser_matches} soundtrack files match the verified browser renders. ` +
+    "Their lengths and loop points match the release. A few audio samples round differently."));
+  if (!s.checked_picker) r.append(el("p", "hint", "(picker.gin, the soundtrack picker, is made for the soundtracks you have, so it is not compared.)"));
+  if (s.bad.length) r.append(el("p", "bad", "These differ from the tested files: " + s.bad.join(", ")));
+  if (s.notes.length) r.append(el("p", "", "These soundtrack files have different SHA-256 checksums from the tested release: " + s.notes.join(", ")));
+  r.append(el("p", "", "Soundtracks in the game: " + (s.labels.length ? s.labels.join(", ") : "none (it plays silently)") + "."));
+  if (zipUrl) URL.revokeObjectURL(zipUrl);
+  zipUrl = URL.createObjectURL(new Blob([m.zip], { type: "application/zip" }));
+  const a = el("a", "btn", "Download gods.zip (" + size(m.zip.byteLength) + ")"); a.href = zipUrl; a.download = "gods.zip"; a.id = "save";
+  r.append(a, el("p", "", "Unzip it anywhere on the Next's SD card (the root, or /games/Next), keeping the gods folder whole, and start gods.nex from the Browser. A Next with 1 MB of RAM."));
+  $("#logbox").classList.remove("hidden");
+  update();
+}
+
+const LOOK = {
+  st1: "Looking for one of these (MD5 first, the way players compare):",
+  st2: "Looking for one of these (MD5 first, the way players compare):",
+  am1: "Looking for one of these (MD5 first, the way players compare):",
+  lapc1: "Looking for the DOS game's 8 music banks (on disk01.img, or as the loose .RL files) and the 3 CM-32L ROMs " +
+         "(the control ROM, either name, and the PCM ROM's two halves). Tested copies:",
+  snes: "Looking for all 16 of these:", md: "Looking for all 13 of these:",
+};
+const ALT = "A different dump of the same disk is still accepted if its contents are recognised; everything made from " +
+            "it is then checked against the release instead.";
+let known = {};
+function look(r) {
+  const box = $("#row-" + r.id + " .look"), list = known[r.id] || [];
+  box.replaceChildren();
+  if (!list.length) return;
+  const details = el("details"); details.append(el("summary", "", "Known files & checksums"));
+  box.append(details);
+  const lh = el("div", "lh"); lh.append(el("span", "", LOOK[r.id]));
+  const shaBtn = el("button", "plain", "show SHA-256"); lh.append(shaBtn); details.append(lh);
+  const ul = el("ul", "known"); details.append(ul);
+  const first = r.many ? 3 : list.length;
+  list.forEach((k, i) => {
+    const li = el("li", i >= first ? "hidden extra" : ""); li.dataset.md5 = k.md5;
+    li.append(el("span", "kn", k.name), " ", el("span", "ks", size(k.size)), " ", el("span", "kw", k.what),
+              el("code", "", k.md5), el("code", "sha hidden", "SHA-256 " + k.sha256));
+    ul.append(li);
+  });
+  if (list.length > first) {
+    const more = el("button", "plain more", "show all " + list.length); details.append(more);
+    more.onclick = () => { const open = more.textContent.startsWith("show");
+      ul.querySelectorAll("li.extra").forEach(li => li.classList.toggle("hidden", !open));
+      more.textContent = open ? "show the first " + first : "show all " + list.length; };
+  }
+  shaBtn.onclick = () => { const open = shaBtn.textContent.startsWith("show");
+    ul.querySelectorAll("code.sha").forEach(c => c.classList.toggle("hidden", !open));
+    shaBtn.textContent = open ? "hide SHA-256" : "show SHA-256"; };
+  if (!r.many) details.append(el("p", "alt", ALT));
+}
+function tick(row) {                  // the listed files the chosen ones matched (by MD5)
+  const s = state[row], got = new Set();
+  if (s && s.files) s.files.forEach(f => { if (f.cls === "ok") got.add(f.md5); });
+  if (s && s.items) s.items.forEach(i => { if (i.ok && i.known) got.add(i.md5); });
+  document.querySelectorAll("#row-" + row + " ul.known li").forEach(li => {
+    const y = got.has(li.dataset.md5); li.classList.toggle("y", y);
+    if (y) li.classList.remove("hidden");
+  });
+}
+
+ROWS.forEach((r, i) => $(r.req ? "#disks" : "#audio-sources").append(rowHtml(r, i)));
+ROWS.forEach(r => show(r.id));
+fetch("known.json", { cache: "no-cache" }).then(x => x.json()).then(k => { known = k; ROWS.forEach(r => { look(r); tick(r.id); }); });
+</script>
+</body>
+</html>
