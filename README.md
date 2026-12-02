@@ -44,6 +44,9 @@ the pictures on this page are screenshots of the game running. To play, you need
 disks, and optionally the Amiga, DOS, SNES and Mega Drive versions for the sound effects and the soundtracks. The scripts
 make the game's files from them on your own computer.
 
+To build your own copy from the source disk you supply
+https://jattree.github.io/gods-fogjaw-edition/
+
 ## How it fits together
 
 <p align="center">
