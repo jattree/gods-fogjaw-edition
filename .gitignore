@@ -1,0 +1,9 @@
+# your originals and everything made from them
+out/
+target/
+music/*/target/
+music/*/out/
+next/build/
+__pycache__/
+*.pyc
+*.img

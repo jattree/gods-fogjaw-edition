@@ -1,0 +1,48 @@
+# effect number (as the game calls it)	its Amiga effect's sample files	peak dB
+1	fx01_hero_footstep_v1.wav fx01_hero_footstep_v2.wav fx01_hero_footstep_v3.wav fx01_hero_footstep_v4.wav fx01_hero_footstep_v5.wav	-21
+2	fx02_weapon_throw.wav	-7
+3	fx03_shot_hits_wall.wav	-3
+4	fx04_explosion_v1.wav fx04_explosion_v2.wav fx04_explosion_v3.wav fx04_explosion_v4.wav	-6
+5	fx05_teleport.wav	-3
+6	fx06_pickup_item.wav	-14
+7	fx07_block_moves.wav	-6
+8	fx08_ladder_clank_v1.wav fx08_ladder_clank_v2.wav fx08_ladder_clank_v3.wav	-16
+10	fx09_level_start_jingle.wav	-2
+11	fx10_object_toggle.wav	-3
+12	fx11_shot_bounce.wav	-1
+13	fx16_hero_land.wav	-10
+14	fx17_inventory_open.wav	-19
+15	fx18_monster_fire_v1.wav fx18_monster_fire_v2.wav fx18_monster_fire_v3.wav fx18_monster_fire_v4.wav	-1
+17	fx20_monster_appears.wav	-6
+18	fx21_hero_death.wav	3
+19	fx22_menu_move.wav	-17
+21	fx24_item_bounce_1.wav	-2
+25	fx29_energy_potion_half.wav	-16
+26	fx30_energy_potion_full.wav	-16
+27	fx31_extra_life_jingle.wav	-7
+28	fx32_pickup_key.wav	-1
+29	fx33_menu_select.wav	-5
+30	fx34_big_explosion.wav	-3
+31	fx35_spear_throw.wav	-7
+33	fx36_tally_fanfare_a.wav	-2
+34	fx37_tally_fanfare_b.wav	-2
+35	fx38_guardian1_throws_ball.wav	-2
+38	fx39_guardian2_wing_beat.wav	-7
+100	fx40_hero_jump.wav	-6
+101	fx41_hero_hurt_v1.wav fx41_hero_hurt_v2.wav	-4
+102	fx42_game_over_jingle.wav	-2
+49	fx44_monster_hit_alt.wav fx44_monster_hit_alt_w1w3.wav	-15
+54	fx48_jingle_puzzle.wav	-7
+41	fx49_bonus_gem_jingle.wav	-7
+44	fx52_rumble_loop.wav	-15
+51	fx53_ladder_click.wav	-24
+37	fx54_tally_end.wav	-12
+50	fx56_weapon_powerup.wav	-13
+40	fx57_inventory_close.wav	-18
+42	fx58_falling_loop.wav	-30
+43	fx59_thing_lands.wav	-8
+39	fx60_shield_loop.wav	-14
+46	fx61_guardian_footstep_v1.wav fx61_guardian_footstep_v2.wav	-1
+48	fx62_guardian1_windup.wav	-4
+45	fx64_guardian4_spit.wav	-3
+36	fx65_guardian2_fire_breath.wav	-1

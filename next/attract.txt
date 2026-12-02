@@ -1,0 +1,312 @@
+# The attract demo's input script (next/attract.asm; make_bundle.py makes /gods/data/attract.gdm from it): lines of
+# 'passes keys', keys from U D L R F (up, down, left, right, fire). One pass = 1/16.7 s, at 50 or
+# 60 Hz alike. Level 1a from a new game and rnd_seed $1234; 1018 passes, about 61 s. The level runs on
+# its own clock (spikes, the lever's event, the monsters' waves), so a pass more or less early anywhere changes what
+# follows: after an engine change, check it again (scripts/attract_check.sh) and re-time it in a dev bundle with
+# scripts/demo_run.sh (ASMDEFS=-DDEMOLOG logs the hero's x, y and energy each pass into page 1 + $0D70).
+10                      # DEMO on the bar
+56 R                    # along the floor: the tablet (a hint) and the knife
+3
+1 L
+2
+# the two floor bugs coming from the left
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+15 L                    # back to the ladder
+44 U                    # up to its top
+# the two bugs on the ledge, from the ladder
+2 RF
+2
+2 RF
+2
+2 RF
+2
+2 RF
+2
+2 RF
+2
+2 RF
+2
+2 RF
+2
+2 RF
+2
+2 RF
+2
+2 RF
+2
+4 UR                    # onto the ledge
+12
+29 R
+3 UR                    # off its end, over the pillar (food)
+30 R
+4
+# the bug from the right
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+6 U                     # the lever: back view, fire; the spikes go down
+2 UF
+4 U
+20
+26 R                    # over the spikes: a crystal and a bag of gold
+4
+50 U                    # up the second ladder
+2 UL                    # over the bug, onto the block
+14 L
+1 R
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+2 UL                    # up onto the arches
+30 L
+2
+1 R
+# the winged thieves
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+18 R                    # the jewel one dropped
+6
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+20
+1 L
+# left along the arches, firing
+5 L
+1 F
+4
+5 L
+1 F
+4
+5 L
+1 F
+4
+5 L
+1 F
+4
+5 L
+1 F
+4
+5 L
+1 F
+4
+5 L
+1 F
+4
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+1 F
+3
+30
