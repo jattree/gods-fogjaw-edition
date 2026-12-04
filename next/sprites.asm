@@ -229,7 +229,10 @@ spr_frame:
         add hl,bc
 .lev:   ld a,SPR_LEV_PAGE
         jr .tab
-.grd:   ld a,SPR_GRD_PAGE
+.grd:   ld a,(spr_shop)                 ; in the shop, 600+ is still the shop group (its font runs to 613)
+        or a
+        jr nz,.blk
+        ld a,SPR_GRD_PAGE
         jr .tab
 .kpr:   ld a,l
         cp 16
@@ -553,6 +556,7 @@ hud_pend:   db 0                        ; jars waiting for hud_late (hud.asm): b
 spr_pw:     db 0                        ; a shown set for sprcache.asm's sc_idle to copy into the other half
 spr_gen:    db 0                        ; sprite data changes (spr_flush): sprcache.asm's records valid for one value
 spr_page:   db 0
+spr_shop:   db 0                        ; set while shop.asm runs: frames 600+ read from the level bank (spr_frame)
 spr_kent:   db 2, 3, 0, 0               ; the shopkeeper's table entry (spr_frame)
 spr_cols:   db 0
 spr_pat:    db 0
