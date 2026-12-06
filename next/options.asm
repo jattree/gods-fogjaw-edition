@@ -817,8 +817,8 @@ txt_grey:   db 0, 1, 2, 3, 4, 5, 6, 7, 3, 4, 5, 6, 6, 13, 7, 15
 ; 5 sound), values table
 OPT_L_SOUND equ 0                       ; (the lines BACK returns to, and REFRESH's)
 OPT_L_REFRESH equ 1
-OPT_L_CHEATS equ 3
-OPT_N_MAIN  equ 6                       ; (+ QUIT GAME, SAVE AND QUIT in the game)
+OPT_L_CHEATS equ 4
+OPT_N_MAIN  equ 7                       ; (+ QUIT GAME, SAVE AND QUIT in the game)
 opt_main:
         dw s_sound, 0
         db 0, 5
@@ -829,6 +829,9 @@ opt_main:
         dw s_smooth, opt_smooth         ; (smooth movement: smooth.asm)
         db 2, 0
         dw v_offon
+        dw s_flash, opt_noflash         ; (the frame's flashes in play: frame.asm; the value is 1 for OFF)
+        db 2, 0
+        dw v_onoff
         dw s_cheats, 0
         db 0, 1
         dw 0
@@ -880,6 +883,7 @@ opt_sound:
 v_vol:      dw s_off, k_1, k_2, k_3, k_4, k_5, k_6, k_7, s_max
 v_music:    dw s_off, s_amiga, s_roland, s_snes, s_md
 v_offon:    dw s_off, s_on
+v_onoff:    dw s_on, s_off
 v_hz:       dw s_50, s_60
 v_infinite: dw s_normal, s_inf
 v_weapons:  dw s_normal, s_all
@@ -894,6 +898,7 @@ s_max:      db "MAX", 0
 s_sfx:      db "SOUND FX", 0
 s_refresh:  db "REFRESH", 0
 s_smooth:   db "SMOOTH", 0
+s_flash:    db "BORDER FLASH", 0
 s_done:     db "DONE", 0
 s_energy:   db "ENERGY", 0
 s_lives:    db "LIVES", 0

@@ -5,7 +5,7 @@
 #   scripts/demo_run.sh OUTDIR DEMO.txt FRAME...
 #
 # DEMO.txt: 'passes keys' lines, keys from U D L R F (make_bundle.py --demo). CFG=gods.cfg starts another level (8
-# bytes: soundtrack, sfx, refresh, view, energy, lives, weapons cheats, start level 0-7 = 1a, 1b, 2a ...).
+# bytes: soundtrack, sfx, refresh, border flash off, energy, lives, weapons cheats, start level 0-7 = 1a, 1b, 2a ...).
 # JARGS="..." adds JNEXT arguments (e.g. --delayed-keypress-frames N key). The level is up by about frame 500.
 set -e
 G=$(cd "$(dirname "$0")/.." && pwd)

@@ -1221,7 +1221,7 @@ nex_h:      db $ff                  ; the .nex, left open by the loader (build.p
 ; settings (gods.cfg: mus_set, then these 6, then cur_level), read by the game in any page
 opt_sfx:    db 1
 opt_hz:     db 0
-opt_view:   db 0
+opt_noflash: db 0                   ; 1: the frame round the picture never flashes (BORDER FLASH OFF; frame.asm)
 cheat_energy: db 0
 cheat_lives: db 0
 cheat_weapons: db 0

@@ -3,6 +3,7 @@
 ; light it (fx_flash, from sfx.asm's sfx: FX_TAB): it brightens a level a frame (0-7, each component scaled by
 ; level / 7: fx_s8, fx_s4) to the effect's colour, then fades a level every few frames, so a flash swells and
 ; ebbs rather than blinks (fx_frame, each frame from music_frame). While paused the copper owns it (pzfx.asm).
+; The options' BORDER FLASH OFF (opt_noflash, gods.cfg byte 3) lights none: the frame stays black in play.
 
 ; FX_TAB: effect (as sfx takes it), colour (RRRGGGBB), frames a level on the way down
 FX_TAB:     db 101, $e0, 5              ; the hero hurt: red
@@ -25,6 +26,9 @@ fx_flash:
         push hl
         push bc
         ld b,a
+        ld a,(opt_noflash)              ; BORDER FLASH OFF (options.asm): none
+        or a
+        jr nz,.done
         ld hl,FX_TAB
 .f:     ld a,(hl)
         cp $ff

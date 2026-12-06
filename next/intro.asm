@@ -847,8 +847,8 @@ in_fadeout:
         djnz .step
         ret
 
-; the settings from gods.cfg (8 bytes: soundtrack, sound fx, refresh, view, energy, lives, weapons, start level;
-; then 10 bytes of keys; then byte 18: smooth movement; then 19, 20: the music and effects volumes, 0-8); without it
+; the settings from gods.cfg (8 bytes: soundtrack, sound fx, refresh, border flash off, energy, lives, weapons, start
+; level; then 10 bytes of keys; then byte 18: smooth movement; then 19, 20: the music and effects volumes, 0-8); without it
 ; (or a bad one) the defaults stay: Amiga, the rest as initialised. An 8-, 18- or 19-byte file (older versions) leaves
 ; what it lacks as it is (SMOOTH on, the volumes full).
 cfg_load:

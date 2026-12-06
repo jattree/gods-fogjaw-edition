@@ -173,7 +173,8 @@ The menu has Begin quest, Enter password, Options and, when a game is saved, Con
 seconds it plays a demo of the first level; any key goes back.
 
 The options (H or START in play, or Options on the menu): **Sound** (the soundtrack, the music volume, the sound
-effects on or off, their volume), **Refresh** (50 or 60 Hz, at the same game speed), **Smooth** movement on or off,
+effects on or off, their volume), **Refresh** (50 or 60 Hz, at the same game speed), **Smooth** movement on or off, **Border flash** (the glow of the
+frame round the picture) on or off,
 **Cheats** (infinite energy, infinite lives, all weapons, the starting world), **Redefine keys**, and in play **Quit
 game** and **Save and quit**. Settings are kept in `gods.cfg` in the game's folder.
 

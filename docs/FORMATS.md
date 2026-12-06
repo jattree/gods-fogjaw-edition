@@ -89,7 +89,7 @@ depend on the exact game: `scripts/attract_check.sh` checks it still plays to th
 
 ## Written by the game
 
-- `gods.cfg`: the settings (soundtrack, effects, refresh, smooth movement, volumes, cheats, keys), `next/options.asm`.
+- `gods.cfg`: the settings (soundtrack, effects, refresh, border flash, smooth movement, volumes, cheats, keys), `next/options.asm`.
 - `hiscore.dat`: the high score table and the known passwords, in the ST's own layout (`next/front2.asm`).
 - `suspend.dat`: a saved game: fixed memory and the pages that hold game state, each XORed with the page as loaded
   and packed, with the build's id; it loads only in the build that wrote it (`next/suspend.asm`, `next/engine.md`).
