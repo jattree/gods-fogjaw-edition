@@ -147,8 +147,10 @@ hud_init:
         ld h,a
         ld l,a
         ld (bar_sx),hl
-        inc a                           ; (a pause key held into play is no press: pausefx.asm)
-        ld (pzprev),a
+        ld hl,pzprev                    ; (a pause key held into play is no press, pausefx.asm; a press kept for the
+        bit 7,(hl)                      ; next frame, $80, stays through a redraw in play: a teleport's, a new life's)
+        ret nz
+        ld (hl),1
         ret
 
 ; the message bar alone, over a full screen (the payoff): tilemap on, nothing else on it; the bar 4 lines up, where
@@ -892,6 +894,9 @@ hud_frame:
         ld a,(hud_scroll)
         or a
         ret z
+        ld a,(g_hud)                    ; a new text posted and not yet up (hud_msg, the pass's end; a pickup in
+        and 16                          ; the pass's first part posts a frame sooner, game.asm pass_early): msg_big
+        ret nz                          ; is the new text already, so this one stands still that frame
         ld a,(hud_sc_done)
         or a
         ret nz

@@ -33,16 +33,24 @@ pause_key:
 .no:    xor a
         ret
 
-; the main loop, each frame: a new press of a pause key pauses (pause.asm)
+; the main loop, each frame: a new press of a pause key pauses (pause.asm). With half a pass run (game.asm
+; pass_early) it pauses the next frame, when the pass is whole: the press is kept ($80) even if the key is up by then
 pause_check:
         call pause_key
         ld hl,pzprev
-        cp (hl)
+        ld b,(hl)
         ld (hl),a
+        bit 7,b
+        jr nz,.go                       ; (a press kept from the frame before)
+        cp b
         ret z
         or a
         ret z
-        jp x_pause
+.go:    ld a,(pass_pre)
+        or a
+        jp z,x_pause
+        ld (hl),$80
+        ret
 
 ; the main loop, each frame of the attract demo: a key, a joystick, or the script's end -> the menu
 att_frame:
@@ -72,7 +80,8 @@ att_joy:
         pop af
         jr att_end
 
-pzprev:     db 1                        ; a pause key held last frame (hud_init sets it: a key held into play is no press)
+pzprev:     db 1                        ; a pause key held last frame (hud_init sets it: a key held into play is no press);
+                                        ; $80: pressed with half a pass run, the pause still to open
 pz_on:      db 0                        ; paused: the copper's list leaves the layer order alone (sky.asm bar_list)
 attract:    db 0                        ; the attract demo is playing (attract.asm)
 att_save:   ds 4                        ; the settings it plays without (cheats, start level), put back after

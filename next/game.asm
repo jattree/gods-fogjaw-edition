@@ -1,6 +1,10 @@
 ; One game pass at 16.7 Hz, in the original's order: the systems before the
 ; hero (items, shots, patrol monsters), the hero, the ones after it (wave monsters, effects), then the HUD. Each adds
 ; its sprites in drawing order; spr_commit then readies them for the next display frame.
+;
+; The systems before the hero read no input (pass_first), so the frame before a pass's runs them in its spare time
+; (pass_early, from the main loop) and the pass's own frame has only the rest to fit in: the same pass, in the same
+; order, with nothing of the game between its two parts (the main loop keeps the pause and the options out).
 
 game_pass:
         IFDEF FPROF
@@ -9,14 +13,16 @@ game_pass:
         jp fp_p1
 game_pass0:
         ENDIF
-        call hero_toggles
-        call spr_begin
-        call x_walls_pass               ; breakable walls crumbling (walls.asm)
-        call x_mb_pass                  ; moving blocks
-        call x_items_pass               ; 14
-        call x_wpn_pass                 ; 15
-        call x_mon_pass_pre             ; 16-17
-        ld a,(g_dying)
+        ld a,(pass_pre)                 ; the first part, unless the last frame ran it
+        or a
+        call z,pass_first
+        xor a
+        ld (pass_pre),a
+        ld a,(key_fire)                 ; the fire latch clears while fire is up (here, where it is this pass's
+        or a                            ; input; nothing before the hero reads the latch)
+        jr nz,.fire
+        ld (g_firelatch),a
+.fire:  ld a,(g_dying)
         or a
         jr z,.hero
         call x_logic_death              ; 4: the death sequence instead of the hero
@@ -57,6 +63,59 @@ game_pass0:
         call sky_pass                   ; the sky gradient on or off as sky_on and the guardian say
         call spr_commit
         jp after_pass                   ; what the pass requested: redraws, screens, loads
+
+; the pass's first part: everything before the hero
+pass_first:
+        call hero_toggles
+        call spr_begin
+        call x_walls_pass               ; breakable walls crumbling (walls.asm)
+        call x_mb_pass                  ; moving blocks
+        call x_items_pass               ; 14
+        call x_wpn_pass                 ; 15
+        jp x_mon_pass_pre               ; 16-17
+
+; The main loop, each frame after its drawing (so this frame's new map columns are still last pass's): if the next
+; frame runs a pass (tick + 6, or 5 at 60 Hz, reaches 18), its first part now. Not when this frame is late already,
+; nor while the last pass's list waits for spr_show (spr_begin would empty it) or its jars for hud_late, nor in the
+; test viewer's tour (no passes run; its keys wait for a pass begun here to finish: viewer.asm keys), nor with a
+; pause or options press kept from this frame (bit 7 of pzprev / pprev: the next frame opens it, on a whole pass).
+pass_early:
+        IFDEF DEMOLOG
+        ret                             ; (demo_log, engine.asm, takes the pass's start state when the script's step
+        ENDIF                           ; is read, in the pass's own frame: no part of the pass before that)
+        ld a,(pzprev)
+        ld hl,pprev
+        or (hl)
+        add a,a
+        ret c
+        ld a,(frame_flag)
+        ld hl,pass_pre
+        or (hl)
+        ld hl,touring
+        or (hl)
+        ld hl,spr_ready
+        or (hl)
+        ld hl,hud_pend
+        or (hl)
+        ret nz
+        ld a,(nr05)
+        and 4
+        rrca
+        rrca
+        add a,12                        ; 12 at 50 Hz, 13 at 60
+        ld hl,tick
+        cp (hl)
+        jr z,.go
+        ret nc
+.go:    ld a,1
+        ld (pass_pre),a
+        IFDEF FPROF
+        ld hl,fp_fl                     ; (the frame's record: bit 3)
+        set 3,(hl)
+        ENDIF
+        jp pass_first
+
+pass_pre:   db 0                        ; 1: pass_first has run for the pass to come
 
 ; a level (or its b half) begins: every system resets its level state
 level_init:

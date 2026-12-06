@@ -69,6 +69,11 @@ boot:   di                              ; (game over comes back here)
         ld sp,STACK_TOP
         ld hl,far_stack
         ld (far_sp),hl
+        xor a                           ; (no pass half run: game.asm pass_early)
+        ld (pass_pre),a
+        inc a                           ; (and no pause or options press kept for a pass that will not come: main,
+        ld (pprev),a                    ; pausefx.asm pause_check)
+        ld (pzprev),a
         ei
         ld a,(devflag)                  ; (the test viewer: straight into the level, with gods.cfg's settings)
         or a
@@ -120,11 +125,20 @@ main:   ld a,(attract)                  ; the attract demo: a key or its end -> 
         ld hl,pprev
         ld b,(hl)
         ld (hl),a
+        bit 7,b
+        jr nz,.opt                      ; (a press kept from the frame before, below)
+        or a
         jr z,.nop
         inc b
         dec b
         jr nz,.nop                      ; still held (held last frame: also as the options close)
-        call sky_stop
+.opt:   ld a,(pass_pre)                 ; half a pass run (game.asm pass_early): the options, like the pause, the
+        or a                            ; next frame, when the pass is whole. The press is kept ($80) even if the
+        jr z,.open                      ; key is up again by then
+        ld (hl),$80
+        jr .nop
+.open:  ld (hl),1                       ; (held, also when a kept press's key is up: H held as the options close, or
+        call sky_stop                   ; into a CONTINUE of the save they make, is no new press)
         call sfx_quiet                  ; (the options load from the SD card with no frames: no stale effect looped)
         call x_options_game
         ld a,(g_quit)                   ; QUIT GAME: back to the front end, no high score
@@ -155,6 +169,7 @@ main:   ld a,(attract)                  ; the attract demo: a key or its end -> 
         ld hl,(ty)
         call move_y
         call save_buffer
+        call pass_early                 ; (the next frame's pass, if it runs one: what comes before the hero, now)
         call work_lines
 .wait:  di                              ; the frame interrupt's count first: work that ran past the interrupt goes
         ld a,(frame_flag)               ; straight on. Read with interrupts off, and EI lets none in before HALT, so
@@ -225,7 +240,9 @@ resume: xor a
         nextreg $c4,%00000001
         im 2
         ei
-        jp main
+        call keys                       ; (joy_start as the pad is now, not the save's: main looks at it before its
+        jp main                         ; own call of keys, and START down through the CONTINUE is no new press;
+                                        ; pprev is never 0 in a save, the options set it)
 
 ; lines since the interrupt that this frame's work took (max kept in worklines)
 work_lines:
@@ -384,7 +401,7 @@ run_test:
         pop bc
         pop hl
         ld (h_in),a
-        ld a,b                          ; bit 4: fire (the latch clears while it is up, as wpn_pass does)
+        ld a,b                          ; bit 4: fire (the latch clears while it is up, as game_pass does)
         and $10
         ld (key_fire),a
         jr nz,.fire
@@ -588,9 +605,15 @@ keys:   ld hl,key_tab                   ; right, left, down, up, fire: the keys 
         call joy_bits
         in a,($37)
         call joy_bits
-.k4:    ld a,(devflag)                  ; the rest only in the test viewer
+.k4:
+        IFNDEF FPROF                    ; (a timing build, smooth.asm fp_*, needs these bytes of fixed memory for its
+                                        ; records, and its runs press none of these keys)
+        ld a,(devflag)                  ; the rest only in the test viewer
         or a
         jp z,.k7
+        ld a,(pass_pre)                 ; (and not with half a pass run, game.asm pass_early: the tour would leave it
+        or a                            ; so, a new refresh rate would not finish it this frame. A frame later: T's
+        jp nz,.k7                       ; press is kept, tprev as it was)
         ld a,d
         cpl
         and $10                         ; T held
@@ -649,6 +672,7 @@ keys:   ld hl,key_tab                   ; right, left, down, up, fire: the keys 
         call rdreg
         or %00000100
         nextreg $05,a
+        ENDIF
 .k7:    ld a,$05                        ; keep a copy (bit 2 = 60 Hz) for tests
         call rdreg
         ld (nr05),a

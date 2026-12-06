@@ -292,7 +292,7 @@ smp_me: ld a,(spr_n)                    ; (the longest list too)
         IFDEF FPROF
 ; FPROF test builds: one record a frame to JNEXT's magic port FP_PORT (--magic-port 0x1236, hex), at the frame's work
 ; end (work_lines, before the HALT): $A5, flags (bit 0 a game pass ran, 1 sm_match ran in spr_show, 2 the work ended
-; after the next frame interrupt: a late flip), frames elapsed at this frame's start, the flip's lateness after its
+; after the next frame interrupt: a late flip, 3 pass_early ran the next pass's first part), frames elapsed at this frame's start, the flip's lateness after its
 ; frame interrupt, the display part (flip to spr_show's end), the pass (game_pass, after_pass included: word), its
 ; spr_commit (word), the work's end after this frame's interrupt (word), sm_match, patterns uploaded, patterns
 ; sc_idle copied, sprcache rebuilds, the raster line at spr_show (word), draw list entries. Times in CTC ticks (64 us).

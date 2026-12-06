@@ -4,7 +4,7 @@
 ; Entry points (fixed code calls them through far.asm's x_<name> stubs; registers pass both ways):
 ;   wpn_init       level start: the held weapons re-read from this world's table (power kept); everything in flight
 ;                  cleared. cheat_weapons <> 0: a test set (w_cheat: 1 = knife power 3 + hunter + fireball)
-;   wpn_pass       each pass after the items: fire latch, shot map cleared, every bank's projectiles
+;   wpn_pass       each pass after the items: shot map cleared, every bank's projectiles
 ;                  moved, painted into the shot map and drawn, then the starburst shards
 ;   wpn_post       after the hero: the orbit shield
 ;   wpn_effects    after the monsters: the spark effects (wall hits, lost hunters, monster hits)
@@ -637,7 +637,7 @@ w_s_value:  db "Value", 0
 ; ---- firing --------------------------------------------------------------------------------------------------
 
 ; carry set if a volley was armed. Needs a fresh press: the latch is set by every call that finds
-; it clear (even when nothing could fire) and cleared by wpn_pass while fire is up.
+; it clear (even when nothing could fire) and cleared by game_pass while fire is up.
 wpn_try:
         push ix
         push iy
@@ -1161,14 +1161,10 @@ w_axe_l:    db 0, 0, 4, 1,  -3, -5, 3, 0,  -6, 10, 5, 2
 
 ; ---- the pass ------------------------------------------------------------------------------------------------
 
-wpn_pass:
-        push ix
+wpn_pass:                               ; (the fire latch's clearing while fire is up, $3130, is game_pass's: this
+        push ix                         ; may run a frame before the pass's input is read, game.asm pass_early)
         push iy
-        ld a,(key_fire)                 ; the fire latch clears while fire is up
-        or a
-        jr nz,.fire
-        ld (g_firelatch),a
-.fire:  nextreg $56,SHOT_PAGE
+        nextreg $56,SHOT_PAGE
         ld hl,(c_x)                     ; the camera this pass's shot map uses
         ld (shot_cx),hl
         ld (SHOT_CAM),hl
