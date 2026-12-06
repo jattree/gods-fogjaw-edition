@@ -7,11 +7,13 @@
   machines). Found and fixed by rygelda16th.
 - Border flash: a BORDER FLASH line in the options turns off the glow of the frame round the picture (red when
   you're hurt, gold for treasure, orange for a kill). On by default; saved with the other settings.
-- Smoother at 60 Hz: in busy scenes a move's work did not fit its frame at 60 Hz, so the picture changed after
-  the screen had begun to draw. In the world 2 guardian fight two moves in three ran over like that. Part of each
-  move's work is now done in the spare time of the frame before, the sound costs less, and the music's reading
-  from the card keeps out of the busiest frame: in that fight about one move in two hundred now runs over, by a
-  few lines. At 50 Hz, where a few did, none does there.
+- Smoother at 60 Hz: in busy scenes the work of a frame with a move in it did not fit the frame at 60 Hz and
+  ran into the next. In the world 2 guardian fight that happened for two moves in three, and for more than a
+  third by enough that the picture was switched after the screen had begun to draw it. Part of each move's work
+  is now done in the spare time of the frame before, the sound costs less, and the music's reading from the
+  card keeps out of the busiest frame: in that fight it now happens for about one move in two hundred, and by
+  so little that the picture is switched in time. At 50 Hz, where it happened for a few, it no longer does
+  there.
 - Now and then a frame that was ready in time was shown a scan line late: the wait for the frame's start looked
   a moment too late. It no longer does.
 
