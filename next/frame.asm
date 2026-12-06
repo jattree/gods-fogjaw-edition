@@ -3,7 +3,8 @@
 ; light it (fx_flash, from sfx.asm's sfx: FX_TAB): it brightens a level a frame (0-7, each component scaled by
 ; level / 7: fx_s8, fx_s4) to the effect's colour, then fades a level every few frames, so a flash swells and
 ; ebbs rather than blinks (fx_frame, each frame from music_frame). While paused the copper owns it (pzfx.asm).
-; The options' BORDER FLASH OFF (opt_noflash, gods.cfg byte 3) lights none: the frame stays black in play.
+; The options' BORDER FLASH OFF (opt_noflash, gods.cfg byte 3): fx_flash lights none, and fx_frame puts out one
+; that is lit (chosen in mid flash, or a saved game's flash on CONTINUE), so the frame stays black in play.
 
 ; FX_TAB: effect (as sfx takes it), colour (RRRGGGBB), frames a level on the way down
 FX_TAB:     db 101, $e0, 5              ; the hero hurt: red
@@ -62,7 +63,17 @@ fx_flash:
 
 ; each frame: up a level while swelling, then down a level every fx_rate frames; the colour out
 fx_frame:
-        ld a,(fx_up)
+        ld a,(opt_noflash)              ; BORDER FLASH OFF with a flash lit: out at once
+        or a
+        jr z,.on
+        ld hl,(fx_lvl)                  ; (L its level, H fx_up)
+        ld a,h
+        or l
+        ret z
+        ld hl,0
+        ld (fx_lvl),hl
+        jr fx_out
+.on:    ld a,(fx_up)
         or a
         jr z,.down
         ld a,(fx_lvl)
@@ -156,6 +167,7 @@ fx_col:     db 0                        ; the frame's colour now
 fx_tgt:     db 0                        ; the flash's colour at full
 fx_lvl:     db 0                        ; its level, 0 (black) - 7
 fx_up:      db 0                        ; 1 while it swells
+            ASSERT fx_up == fx_lvl + 1
 fx_rate:    db 1                        ; frames a level on the way down
 fx_cnt:     db 1
     IFDEF PZXTIME
