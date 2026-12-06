@@ -156,14 +156,14 @@ main:   ld a,(attract)                  ; the attract demo: a key or its end -> 
         call move_y
         call save_buffer
         call work_lines
-.wait:  ei                              ; (an esxDOS call can come back with interrupts off: HALT would never end)
-        halt                            ; any interrupt wakes HALT (the CTC sample one 15625 times a second)...
-        ld a,(frame_flag)               ; ...so wait for the frame interrupt's count
-        or a
-        jr z,.wait
-        di
-        ld a,(frame_flag)               ; frames since the last time here: 1, or more if the work overran
-        ld (elapsed),a
+.wait:  di                              ; the frame interrupt's count first: work that ran past the interrupt goes
+        ld a,(frame_flag)               ; straight on. Read with interrupts off, and EI lets none in before HALT, so
+        or a                            ; the frame interrupt can't come between the test and the HALT (it did: that
+        jr nz,.got                      ; frame was shown a line late, at the next sample interrupt)
+        ei                              ; (EI also for an esxDOS call that came back with interrupts off)
+        halt                            ; any interrupt wakes HALT (the CTC sample one 15625 times a second)
+        jr .wait
+.got:   ld (elapsed),a                  ; frames since the last time here: 1, or more if the work overran
         xor a
         ld (frame_flag),a
         ei
