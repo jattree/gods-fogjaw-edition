@@ -1,6 +1,6 @@
 ; The guardians' second code file (page PG_HUD, right after hud.asm and its buffer): what guardian.asm (page 85)
 ; has no room for. Entry points, called from guardian.asm through far.asm's x_g2_* stubs (g2_hud from hud_pass):
-;   g2_init: level start (sparks gone, no shake; GRDTEST: the hero next to the guardian's trigger cell)
+;   g2_init: level start (sparks gone, no shake)
 ;   g2_spark_emit (HL = x, DE = y: the swordsman's top-left) / g2_sparks: world 1's pixel sparks
 ;   g2_shake_go / g2_shake_step: world 3's screen shake (8 at the stomp, a step each pass)
 ;   g2_w2_reset: world 2's leg angles
@@ -22,34 +22,7 @@ SPK         equ 8                       ; x, y, vx, vy (words; x = 0: free)
         ld (shake),a
         ld hl,0
         ld (g_shake_dx),hl
-    IFDEF GRDTEST
-        ld a,(gt_done)                  ; (test builds: once, the hero a few steps from the guardian's trigger)
-        or a
-        ret nz
-        inc a
-        ld (gt_done),a
-        ld a,(g_level)
-        dec a
-        and 3
-        add a,a
-        add a,a
-        ld hl,gt_pos
-        add hl,a
-        ld e,(hl)
-        inc hl
-        ld d,(hl)
-        inc hl
-        ld (h_x),de
-        ld e,(hl)
-        inc hl
-        ld d,(hl)
-        ld (h_y),de
         ret
-gt_pos:     dw 3424, 608, 288, 960, 96, 96, 3168, 176
-gt_done:    db 0
-    ELSE
-        ret
-    ENDIF
 
 ; ---- world 1: pixel sparks ---------------------------------------------------------------------------------------
 

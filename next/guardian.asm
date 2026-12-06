@@ -41,7 +41,35 @@ FR          equ SPR_GRD_FIRST - 448     ; the disk's guardian frame 448+n -> our
         ld bc,FX_END - sparks - 1
         ld (hl),0
         ldir
+    IFDEF GRDTEST
+        call x_g2_init                  ; (world 1's pixel sparks, world 3's shake: guardian2.asm)
+        ld a,(gt_done)                  ; (test builds: once, the hero a few steps from the guardian's trigger)
+        or a
+        ret nz
+        inc a
+        ld (gt_done),a
+        ld a,(g_level)
+        dec a
+        and 3
+        add a,a
+        add a,a
+        ld hl,gt_pos
+        add hl,a
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
+        inc hl
+        ld (h_x),de
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
+        ld (h_y),de
+        ret
+gt_pos:     dw 3424, 608, 288, 960, 96, 96, 3168, 176
+gt_done:    db 0
+    ELSE
         jp x_g2_init                    ; (world 1's pixel sparks, world 3's shake: guardian2.asm)
+    ENDIF
 
 @grd_start:
         ld a,(g_guardian)
