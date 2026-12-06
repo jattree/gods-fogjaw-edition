@@ -13,6 +13,25 @@ passes a second at either rate (five passes per 18 frames at 60 Hz), at most one
 the middle, `spr_commit` last. Everything moves and animates per pass. The camera scroll and the sprite
 positions update every display frame.
 
+A pass is run in two parts. Everything before the hero (`pass_first`: the toggles, `spr_begin`, walls, moving
+blocks, items, shots, patrol monsters) reads no input, so the main loop runs it at the end of the frame *before*
+the pass's (`pass_early`, after that frame's drawing, when the accumulator is within a frame of 18) and sets
+`pass_pre`; `game_pass` then runs only the rest. If `pass_early` did not run (a late frame, the last pass's list
+still waiting for `spr_show`), `game_pass` runs both parts as before. Rules that keep it the same game: nothing of
+the game may run between the two parts (a pause or options press with `pass_pre` set is kept, $80 in `pzprev` /
+`pprev`, and its screen opens the next frame, when the pass is whole and no new first part has run. The kept press
+outlasts a redraw in play, `hud_init` after a teleport or a new life, and `boot` drops it with `pass_pre`; as the
+options open H / START count as held. `keys` leaves the test viewer's T, M, 5 and 6 for the next frame, not kept:
+those want a key down two frames or more, as the tests' are; the tour runs no early part), nothing in `pass_first`
+may read the pass's input (`key_fire`, `h_in`: the fire latch's clearing moved from `wpn_pass` to `game_pass` for
+that), and the draw list being built must not be touched by the display (`spr_show` and `spr_idle` use `spr_live`;
+a text the first part posts is in `msg_big` a frame before `hud_msg` puts it up, so `hud_frame` does not scroll the
+old one while `g_hud` bit 4 is set). Sounds and border flashes from the first part start a frame early (a pickup's
+flash swells from the frame before its picture changes), so which of two effects wins (`sfx`'s priority) can
+differ: the sound has its own random seed for that reason; an effect's pan is worked out from the view a frame
+older, and as `sfx_pan` sets it at once it also moves what is left in the ring of the effect before it (as any new
+effect's pan does, a frame sooner here).
+
 Toggles: `h_half` (0 / -1) and `h_alt` (0 / 1) (hero.asm) flip each pass, for things that move every other pass.
 
 Input: viewer.asm `keys` reads the keyboard (key_tab) and both joystick ports each frame (00JFUDLR, J a pad's C or
@@ -208,7 +227,7 @@ and the passwords live in `/gods/hiscore.dat` (the ST disk's hiscores.bin layout
 The tally, password and game-over overlays first blit the sprites on screen (`spr_live`) into the shown Layer 2 buffer
 (frlib `fl_freeze`, clipped to the view), so they stay in the frozen picture under the text, then turn
 the hardware sprites off. `fl_blitx` draws any global frame (it looks frames up through `spr_frame`; while the shop runs, `spr_shop` makes
-`spr_frame` read frames 600+ from the level bank too: the shop group's font runs to frame 613). The letter grid
+`spr_frame` read frames 600-739 from the level bank too: the shop group's font runs to frame 613). The letter grid
 (password and name entry) takes typing (frlib `fl_typed`: letters, digits, space, symbol shift + M '.', DELETE,
 ENTER) and the grid by Kempston joystick or cursor keys (`fl_joy`); Q A O P and SPACE type there. After a game over
 `g_topten` makes the front end show the TOP TEN screen (`x_topten_show`) and go straight to the menu.
@@ -260,7 +279,9 @@ at 50 Hz, 224 / 231 / 248 at 60, ahead of the first line shown (264, 238).
 
 ## Feeding the music (music.asm)
 
-The sample interrupt plays the music from a 4 KB ring (0.26 s) that `music_frame` refills each frame. Anything that
+The sample interrupt plays the music from a 4 KB ring (0.26 s) that `music_frame` refills each frame: the effects'
+ring every frame, the music's from the card every frame but the one that finishes a pass `pass_early` began
+(`pass_pre`: the busiest frame; the next frame reads for both, and `mus_fed` counts on meanwhile). Anything that
 goes longer without frames must feed it: the three card-read helpers (`in_read`, `lv_read`, `fl_read`) call
 `mus_feed` before each read (both rings topped up; registers and MMU7 kept), and so does the options screen's 80 KB
 copy. If the ring still runs dry, the frame interrupt notices (`ring_watch`: 12 frames without feeding) and makes
@@ -284,5 +305,6 @@ page 11, tiles 11-149) and puts the HUD back with `hud_init` + `hud_parts`, so L
 anything that draws the HUD must leave `hud_init` able to rebuild it from state. The pause stops the copper
 (`sky_stop`) for its palette and builds the list again (`sky_pass`, `sky_apply`) for the panel and after it. The attract demo (`attract` set) plays the script in page 13 +
 $1000 through `demo_keys`; `after_pass` ends it on any screen request, the main loop on any key. Its script depends
-on the exact game (`scripts/attract_check.sh`); `ASMDEFS=-DDEMOLOG` logs x, y and energy per pass (page 1 + $0D70).
+on the exact game (`scripts/attract_check.sh`); `ASMDEFS=-DDEMOLOG` logs x, y and energy per pass (page 1 + $0D70;
+such a build runs each pass whole, no `pass_early`, so the log is each pass's start).
 `rand16x` has its own seed, so sound effects never change the game's random sequence.

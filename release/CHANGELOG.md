@@ -7,7 +7,12 @@
   machines). Found and fixed by rygelda16th.
 - Border flash: a BORDER FLASH line in the options turns off the glow of the frame round the picture (red when
   you're hurt, gold for treasure, orange for a kill). On by default; saved with the other settings.
-- A finished frame is always shown at once: now and then one waited a scan line longer than it needed to.
+- Smoother at 60 Hz: in busy scenes the game missed frames at 60 Hz, most of all in the world 2 guardian fight,
+  where two moves in three were shown a frame late. Part of each move's work is now done in the spare time of
+  the frame before, the sound costs less, and the music's reading from the card keeps out of the busiest frame:
+  that fight now shows a move late about once in two hundred. 50 Hz, which missed a few, now misses none there.
+- Now and then a frame that was ready in time was shown a scan line late: the wait for the frame's start looked
+  a moment too late. It no longer does.
 
 ## Gods – Fogjaw Edition 2
 

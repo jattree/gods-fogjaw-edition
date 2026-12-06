@@ -75,7 +75,7 @@ Press H (or START on a Mega Drive pad) during play, or choose Options on the men
 - **Refresh**: 50 Hz or 60 Hz. The game speed stays the same.
 - **Smooth**: on or off. On, sprites and the scrolling move every frame; off, they move as the ST's did.
 - **Border flash**: on or off. On, the frame round the picture glows when you are hurt, pick something up or
-  kill a monster; off, it stays black.
+  kill a monster; off, play never lights it (the coloured bars behind the pause are the pause's own).
 - **Cheats**: infinite energy, infinite lives, all weapons, and the world to start in.
 - **Redefine keys**: press the keys you want for right, left, down, up and fire.
 - **Quit game** (in the game only, not during a guardian fight): back to the menu, as ESC does on
