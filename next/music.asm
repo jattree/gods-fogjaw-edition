@@ -8,7 +8,8 @@
 ; Samples: 8-bit unsigned at 15625 Hz. CTC channel 0 interrupts at 28 MHz / 16 / 112 = 15625 Hz (hardware IM2, the
 ; vector table in viewer.asm) and ctc_isr writes the next byte of RING (4 KB at $4000, bank 5, always mapped), at the
 ; music volume (MVOL_TAB), plus the sound effect's byte, to the four DACs; each frame the main loop refills the ring behind
-; the ISR's read pointer. (A DMA version with the prescaler stalled on JNEXT 0.98.34: the address read-back returned $FF
+; the ISR's read pointer (but for a frame that finishes a pass begun the frame before: the next frame's read covers
+; both). (A DMA version with the prescaler stalled on JNEXT 0.98.34: the address read-back returned $FF
 ; and no bytes moved.)
 ;
 ; Stereo: DACs A and B sum to the left speaker, C and D to the right. The music goes to all four (centred, as loud as
@@ -283,6 +284,8 @@ ring_watch:
         ld bc,255
         ld (hl),0
         ldir
+        xor a                           ; (and the effect byte the sample interrupt holds)
+        ld (ctc_fx + 1),a
         IFDEF RINGTEST
         ld hl,(ring_under)
         inc hl
@@ -297,10 +300,15 @@ ring_watch:
 
 ; once per frame: the sound effect's ring, and the music's from the SD card while a track plays
 music_frame:
-        xor a                           ; (fed: the frame interrupt's count back to 0, ring_watch)
-        ld (mus_fed),a
-        call fx_frame                   ; (the frame's flash fading: frame.asm)
+        ld a,(pass_pre)                 ; a pass's own frame (game.asm pass_early) leaves the card alone: the ring
+        or a                            ; holds 13 frames and the next frame reads for both. mus_fed counts on
+        jr nz,.fx                       ; then; any other frame: fed, the frame interrupt's count back to 0
+        ld (mus_fed),a                  ; (ring_watch), before the effects' ring is written
+.fx:    call fx_frame                   ; (the frame's flash fading: frame.asm)
         call sfx_frame
+        ld a,(pass_pre)
+        or a
+        ret nz
         ld a,(mus_on)
         or a
         ret z
@@ -369,83 +377,86 @@ stream_stop:
         pop hl
         ret
 
-; the ISR's way out
-        MACRO CTC_RET
-        pop de
-        pop hl
-        pop af
-        ei
-        reti
-        ENDM
-
 ; one sample to the DACs (CTC 0, IM2): the music byte at its volume plus the sound effect's (sfx.asm, a byte every
-; third tick), panned
+; third tick), panned. The effect's byte is the ADD's operand: fetched from its ring once, on the tick it changes
+; (after the output: the fetch delays no sample; a clamped sum still goes out 4 instructions later than one that
+; fits). sfx_quiet and ring_watch clear the operand with the ring. A CONTINUE leaves the operand and ctc_pan's
+; target alone (suspend.asm sus_skip: it copies fixed memory back a byte at a time with this interrupt running, and
+; a target half written would be a jump to nowhere).
 ctc_isr:
         push af
         push hl
-        push de
         IFDEF SMPROF
         ld hl,(smp_tick)                ; (test builds: a 64 us clock for smooth.asm's work measure)
         inc hl
         ld (smp_tick),hl
         ENDIF
         ld hl,(ring_r)
-        ld e,(hl)                       ; music (unsigned)
+        ld a,(hl)                       ; music (unsigned)
         inc hl
         res 4,h                         ; $5000 -> $4000
         ld (ring_r),hl
-        ld h,MVOL_TAB >> 8              ; at its volume (signed)
-        ld l,e
-        ld d,(hl)
-        ld hl,sfx_div
-        dec (hl)
-        jr nz,.same
-        ld (hl),3
-        ld hl,sfx_r
-        inc (hl)
-.same:  ld a,(sfx_r)
+        ld h,MVOL_TAB >> 8              ; at its volume (signed): H keeps it for the pans
         ld l,a
-        ld h,SFX_RING >> 8
-        ld e,(hl)                       ; effect (signed, at its volume)
-        ld a,d
-        add a,e
+        ld h,(hl)
+        ld a,h
+ctc_fx: add a,0                         ; + the effect (signed, at its volume)
         jp po,.in                       ; (signed overflow: clamped, the way the effect pushed it)
+        ld a,(ctc_fx + 1)
+        add a,a
         ld a,$7f
-        bit 7,e
-        jr z,.in
-        inc a
+        adc a,0
 .in:    xor $80                         ; unsigned for the DACs
 ctc_pan:
-        jp ctc_c                        ; A = music + effect, D = music (signed): the effect's pan (sfx_pan sets the target)
+        jp ctc_c                        ; A = music + effect, H = music (signed): the effect's pan (sfx_pan sets the target)
 ctc_c:  out (DAC_PORT),a                ; centred: all four
         out (DAC_PORT2),a
-        CTC_RET
+ctc_out:
+        ld hl,sfx_div                   ; the effect's ring: on to its next byte every third tick
+        dec (hl)
+        jr z,.next
+        pop hl
+        pop af
+        ei
+        reti
+.next:  ld (hl),3
+        dec hl                          ; (sfx_r)
+        inc (hl)
+        ld l,(hl)
+        ld h,SFX_RING >> 8
+        ld a,(hl)
+        ld (ctc_fx + 1),a
+        pop hl
+        pop af
+        ei
+        reti
+        ASSERT sfx_div == sfx_r + 1
 ctc_l1: out (DAC_PORT2),a               ; left: A, B (left) and C; D the music alone
         out (DAC_A),a
-        ld a,d
+        ld a,h
         xor $80
         out (DAC_D),a
-        CTC_RET
+        jr ctc_out
 ctc_l2: out (DAC_A),a                   ; hard left: A, B; C, D the music alone
         out (DAC_B),a
-        ld a,d
+        ld a,h
         xor $80
         out (DAC_C),a
         out (DAC_D),a
-        CTC_RET
+        jr ctc_out
 ctc_r1: out (DAC_PORT2),a               ; right: B, C, D; A the music alone
         out (DAC_D),a
-        ld a,d
+        ld a,h
         xor $80
         out (DAC_A),a
-        CTC_RET
+        jr ctc_out
 ctc_r2: out (DAC_C),a                   ; hard right: C, D; A, B the music alone
         out (DAC_D),a
-        ld a,d
+        ld a,h
         xor $80
         out (DAC_A),a
         out (DAC_B),a
-        CTC_RET
+        jr ctc_out
 ctc_isr_end:
 
 ; the volume tables from opt_mvol / opt_svol (0 off, 1-7, 8 full = as loud as before; about 3 dB a step): MVOL_TAB

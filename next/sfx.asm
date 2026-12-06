@@ -155,42 +155,59 @@ pan_out:    dw ctc_l2, ctc_l1, ctc_c, ctc_r1, ctc_r2
 
 ; each display frame: the ring topped up behind the ISR's reader with the effect (or silence)
 sfx_frame:
-        ld a,(sfx_r)                    ; free = (r - w - 1) & 255
-        ld b,a
         ld a,(sfx_w)
-        ld c,a
-        ld a,b
-        sub c
+        ld e,a
+        ld a,(sfx_r)                    ; free = (r - w - 1) & 255
+        sub e
         dec a
         ret z
-        ld b,a                          ; B bytes
+        ld b,a                          ; B bytes, to DE
         ld a,(sfx_pg)
         nextreg $57,a
-        ld hl,(sfx_ptr)
-        ld de,(sfx_left)
-.f:     ld a,d
-        or e
+        ld d,SFX_RING >> 8
+        ld hl,(sfx_left)
+        ld a,h
+        or l
         jr z,.sil
-        ld a,(hl)
+        ld c,b                          ; C = the effect's bytes among them: all B, or what is left of it
+        ld a,h
+        or a
+        jr nz,.cnt
+        ld a,l
+        cp b
+        jr nc,.cnt
+        ld c,a
+.cnt:   ld a,b                          ; B = the silence after them
+        sub c
+        ld b,a
+        push bc
+        ld b,0
+        sbc hl,bc                       ; (no carry: C <= B)
+        ld (sfx_left),hl
+        push ix
+        ld ixl,c
+        ld hl,(sfx_ptr)
+        ld b,SVOL_TAB >> 8              ; at the effects' volume
+.f:     ld c,(hl)
         inc hl
-        dec de
-        push hl
-        ld h,SVOL_TAB >> 8              ; at the effects' volume
-        ld l,a
-        ld a,(hl)
-        jr .put
-.sil:   push hl
-        xor a
-.put:   ld h,SFX_RING >> 8
-        ld l,c
-        ld (hl),a
-        pop hl
-        inc c
-        djnz .f
-        ld a,c
-        ld (sfx_w),a
+        ld a,(bc)
+        ld (de),a
+        inc e
+        dec ixl
+        jr nz,.f
+        pop ix
         ld (sfx_ptr),hl
-        ld (sfx_left),de
+        pop bc
+        inc b
+        dec b
+        jr z,.end
+.sil:   xor a
+.s:     ld (de),a
+        inc e
+        djnz .s
+.end:   ld a,e
+        ld (sfx_w),a
+        ld de,(sfx_left)
         ld a,d                          ; the effect over: after 3 frames of silence (its last bytes out of the
         or e                            ; 256-byte ring) the pan back to centred, the ISR's shortest output: a
         jr nz,.busy                     ; pan left as the last effect had it cost every sample the longer one
@@ -221,6 +238,8 @@ sfx_quiet:
         ld bc,255
         ld (hl),0
         ldir
+        ld hl,ctc_fx + 1                ; (and the byte the interrupt holds: it fetches one every third sample)
+        ld (hl),0
         pop bc
         pop de
         pop hl

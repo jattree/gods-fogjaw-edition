@@ -63,19 +63,23 @@ sus_src:    db 1, 1, 2, 3, 4, 0, 0, 0, 1, 5, 6
 
 ; fixed memory not restored: [from, to) pairs in address order
 sus_skip:   dw $8000, start                     ; (the build's flags: a dev bundle's save loads in a full one)
+            dw ctc_fx + 1, ctc_pan + 3          ; the sample interrupt's own (music.asm): the effect byte it holds
+                                                ; and its pan's target (the code between is any save's: one build)
             dw sd_handle, sd_resume + 4         ; the music stream
             dw mus_path, ring_r + 2             ; (mus_role stays: what the game wants playing)
             dw far_tgt, far_tgt + 2             ; far calls
             dw cur_p3, far_stack + 8
             dw opt_smooth, opt_smooth + 1       ; the SMOOTH setting (gods.cfg's, as the menu has it)
-            dw sfx_tab, sfx_div + 1             ; the sound effects (load_sfx again; the ISR's)
+            dw sfx_tab, sfx_idle + 1            ; the sound effects (load_sfx again; the ISR's; the count that
+                                                ; centres the pan again, with the pan it belongs to)
             dw frame_flag, nex_h + 1            ; the frame interrupt's counters, the .nex's handle
             dw opt_sfx, cheat_weapons + 1       ; settings (cur_level is the game's)
             dw key_tab, key_tab + 10
             dw $bf00, 0                         ; (the IM2 table; end)
-            ASSERT start <= sd_handle && sd_resume + 4 <= mus_path && ring_r + 2 <= far_tgt && far_tgt + 2 <= cur_p3
+            ASSERT start <= ctc_fx + 1 && ctc_fx < ctc_pan && ctc_pan + 3 <= sd_handle
+            ASSERT sd_resume + 4 <= mus_path && ring_r + 2 <= far_tgt && far_tgt + 2 <= cur_p3
             ASSERT far_stack + 8 <= opt_smooth && opt_smooth + 1 <= sfx_tab
-            ASSERT sfx_div + 1 <= frame_flag && nex_h + 1 <= opt_sfx
+            ASSERT sfx_idle + 1 <= frame_flag && nex_h + 1 <= opt_sfx
             ASSERT cheat_weapons + 1 <= key_tab && key_tab + 10 <= $bf00
             ASSERT cheat_weapons + 1 == cur_level
 
