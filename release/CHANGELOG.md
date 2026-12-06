@@ -1,5 +1,14 @@
 # Changelog
 
+## Gods – Fogjaw Edition 3 (in progress)
+
+- Fixed: in the shop, the scroller under the items lost the letters m to z ("Food" read "F  d"), or drew
+  columns of garbage down the screen in their place once a guardian had been met (and at any time on some
+  machines). Found and fixed by rygelda16th.
+- Border flash: a BORDER FLASH line in the options turns off the glow of the frame round the picture (red when
+  you're hurt, gold for treasure, orange for a kill). On by default; saved with the other settings.
+- A finished frame is always shown at once: now and then one waited a scan line longer than it needed to.
+
 ## Gods – Fogjaw Edition 2
 
 - Smooth movement: sprites and the scrolling move every frame instead of every third, at 50 and 60 Hz. The game

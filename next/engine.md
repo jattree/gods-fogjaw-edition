@@ -207,7 +207,8 @@ and the passwords live in `/gods/hiscore.dat` (the ST disk's hiscores.bin layout
 
 The tally, password and game-over overlays first blit the sprites on screen (`spr_live`) into the shown Layer 2 buffer
 (frlib `fl_freeze`, clipped to the view), so they stay in the frozen picture under the text, then turn
-the hardware sprites off. `fl_blitx` draws any global frame (it looks frames up through `spr_frame`). The letter grid
+the hardware sprites off. `fl_blitx` draws any global frame (it looks frames up through `spr_frame`; while the shop runs, `spr_shop` makes
+`spr_frame` read frames 600+ from the level bank too: the shop group's font runs to frame 613). The letter grid
 (password and name entry) takes typing (frlib `fl_typed`: letters, digits, space, symbol shift + M '.', DELETE,
 ENTER) and the grid by Kempston joystick or cursor keys (`fl_joy`); Q A O P and SPACE type there. After a game over
 `g_topten` makes the front end show the TOP TEN screen (`x_topten_show`) and go straight to the menu.
@@ -243,6 +244,7 @@ everything that sets the display up says so (`game_screen`, the front end, frlib
 `$E2`, which no picture uses). In play, `sfx` calls `fx_flash` first: the effects in `FX_TAB` light the frame (hurt red,
 pickups gold, potions green, an extra life white, kills orange, a guardian's death, the tally fanfares) and
 `fx_frame` (from `music_frame`) swells it a level a frame to the colour, then fades it a level every `fx_rate` frames.
+The options' BORDER FLASH OFF (`opt_noflash`, gods.cfg byte 3) makes `fx_flash` start none.
 Paused at 50 Hz, `snake.asm` (page 84, `x_snk_on` / `x_snk_frame` / `x_snk_off` from pause.asm) owns it: a text
 ribbon round the screen (the world and the pause message), its outer rows in the HDMI frame's 8 lines above and
 below the picture (copper: NR $64 makes copper line 0 screen line 248, so one list runs the bottom strip then the
