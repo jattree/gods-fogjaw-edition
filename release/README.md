@@ -1,7 +1,8 @@
 # Gods – Fogjaw Edition
 
 The Bitmap Brothers' 1991 platform game, rebuilt for the ZX Spectrum Next from the Atari ST
-version. This is release 2; `CHANGELOG.md` lists what changed.
+version. This is version 2.1 (v2.1-20261205; the menu shows FOGJAW EDITION 2.1); `CHANGELOG.md` lists what
+changed.
 
 The game plays as the original: hero movement, items, triggers, puzzles, monsters, guardians,
 the shop and the scoring. The Next's extra hardware is used to improve it:

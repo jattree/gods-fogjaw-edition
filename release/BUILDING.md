@@ -110,6 +110,10 @@ The first visit downloads the Python runtime from jsDelivr. The disks and audio 
 For static hosting, deploy the contents of `out/web/` together. The site works in a subdirectory such as `/gods/`.
 The package contains the builder scripts, the Fogjaw kit, and the audio renderer. Players supply their own game data.
 
+The page says which version it builds. `next/version.asm` holds the number (the menu's FOGJAW EDITION 2.1, and the
+whole of it, v2.1-20261205); `make_web.sh` puts it in `index.html` where `@VERSION@` stands and stops if the kit's
+`gods.nex` does not carry the same.
+
 ## 5. How each part is made
 
 - **The ST disks** (`stx.py`, `godsfs.py`, `extract_levels.py`, `unpack_boot.py`): the Pasti image is read sector by

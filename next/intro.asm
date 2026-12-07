@@ -163,7 +163,8 @@ menu_hook:
         ld a,MENU_OPT_Y + 32
         jp draw_text
 
-s_edition:  db "FOGJAW EDITION", 0
+s_edition:  db "FOGJAW EDITION ", VER_NUM, 0            ; (version.asm; 20 characters at most: draw_text)
+        ASSERT $ - s_edition <= 21      ; (a longer line would be drawn outside the screen's memory)
 
 menu_play:
         ld a,$ff

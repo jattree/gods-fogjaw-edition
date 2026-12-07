@@ -1,7 +1,9 @@
 # Changelog
 
-## Gods – Fogjaw Edition 3 (in progress)
+## Gods – Fogjaw Edition 2.1 (v2.1-20261205)
 
+- The game has a version number: the menu shows it (FOGJAW EDITION 2.1), and the builder page says which version
+  it builds.
 - Fixed: in the shop, the scroller under the items lost the letters m to z ("Food" read "F  d"), or drew
   columns of garbage down the screen in their place once a guardian had been met (and at any time on some
   machines). Found and fixed by rygelda16th.

@@ -19,6 +19,7 @@
 ; (build.py, devflag) also has T (a scripted tour), M (next soundtrack) and 5 / 6 (50 / 60 Hz).
 
         DEVICE ZXSPECTRUMNEXT
+        INCLUDE "version.asm"
         IFDEF FPROF                     ; (test builds: per-frame timings to JNEXT's magic port, smooth.asm; SMPROF's clock)
         DEFINE SMPROF
         ENDIF
@@ -1309,6 +1310,7 @@ im2_table:
 
         MMU 3, PG_WAVES2, $6000
         INCLUDE "waves2.asm"
+ver_text:   db "Gods - Fogjaw Edition ", VER_FULL, 0    ; (not read by the game: which build a gods.nex is)
         ASSERT $ <= $8000
         SAVEDEV "build/page95.bin", PG_WAVES2, 0, $2000
 
