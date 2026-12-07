@@ -227,7 +227,11 @@ and the passwords live in `/gods/hiscore.dat` (the ST disk's hiscores.bin layout
 The tally, password and game-over overlays first blit the sprites on screen (`spr_live`) into the shown Layer 2 buffer
 (frlib `fl_freeze`, clipped to the view), so they stay in the frozen picture under the text, then turn
 the hardware sprites off. `fl_blitx` draws any global frame (it looks frames up through `spr_frame`; while the shop runs, `spr_shop` makes
-`spr_frame` read frames 600-739 from the level bank too: the shop group's font runs to frame 613). The letter grid
+`spr_frame` read frames 600-739 from the level bank too: the shop group's font runs to frame 613). These screens draw
+on the buffer on show, so what is drawn each frame must be done before the display reaches it: the shop's scroller
+moves the columns between its caps and draws the two new ones (`sh_scroll`), never the whole text; it is the first
+call of the shop's pass, straight after its wait for the frame, and waits itself if the display is within `SH_AHEAD`
+lines of its rows. The letter grid
 (password and name entry) takes typing (frlib `fl_typed`: letters, digits, space, symbol shift + M '.', DELETE,
 ENTER) and the grid by Kempston joystick or cursor keys (`fl_joy`); Q A O P and SPACE type there. After a game over
 `g_topten` makes the front end show the TOP TEN screen (`x_topten_show`) and go straight to the menu.

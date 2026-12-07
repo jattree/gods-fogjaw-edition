@@ -24,6 +24,11 @@
 
 SH_FIRST    equ SPR_LEV_FIRST           ; the shop group's first frame
 SH_FONT     equ SH_FIRST + 43           ; shopfnt: + ASCII code
+SH_SCRX     equ 112                     ; the scroller: the ST's window starts here (a text's x counts from it),
+SH_SCRL     equ 120                     ; and these are the first and last columns between its caps
+SH_SCRR     equ 232
+SH_LINE     equ 175 + FL_TOP - 32       ; its first row's video line (the picture's row 32 is line 0)
+SH_AHEAD    equ 90                      ; sh_scroll never begins to draw in this many lines before SH_LINE
 SH_EXIT     equ 17
 
 shop_sprites:
@@ -109,13 +114,14 @@ shop_run:
         call sh_moneyshow
         call sh_jar
         call sh_scroll
+        call sh_caps
         xor a
         call fl_fade
         call fl_sync
-.pass:  call sh_input
-        call sh_money_step
+.pass:  call sh_scroll                  ; first: the two waits end just after a frame interrupt (unless the
+        call sh_input                   ; music's card read was slow) whatever the pass before took: a cursor
+        call sh_money_step              ; move is 325 lines, a purchase about 3,000. sh_scroll waits if it must
         call sh_energy_step
-        call sh_scroll
         call fl_wait
         call fl_wait
         ld a,(sh_exit)
@@ -807,7 +813,7 @@ sh_refund:
         ld (g_gold + 2),hl
         ret
 
-; ---- messages: the scroller (128 x 9 at (112, 175)) ---------------------------------------------------------------
+; ---- messages: the scroller (128 x 9 at (112, 175); 113 columns of it show, between the caps) ---------------------
 
 ; A = item: "<17> name <17> description <17> [Power n <17>] Value 00000 <17>"
 sh_describe:
@@ -925,18 +931,55 @@ sh_postx:
         ld (sh_len),a
         ld hl,128
         ld (sh_sx),hl
+        ld a,1
+        ld (sh_new),a
         ret
 
-; each pass: the window back from the clean copy, the text 2 px further left, the caps over the ends
+; each pass: the text 2 px further left. What shows between the caps moves two columns left and the two columns at
+; the right are drawn again: 41 to 51 raster lines' work, 70 on a new text's first pass, which empties the window
+; too. This is the buffer on show, so it must be over before the display reaches these rows: shop_run calls it
+; straight after its wait for the frame (in the emulators it begins 2 lines after the frame interrupt, and the
+; display is here 232 lines after that at 50 Hz, 209 at 60), and whenever it is called it first waits out the
+; SH_AHEAD lines before the rows and the rows themselves (the wait for the frame ends with the music's card read,
+; which on a real card may be slow: this, not the call's place, is what keeps it clear). The ST redraws
+; the window, the whole text and then the caps in a hidden buffer; done here, that took about 382 lines with the
+; window full of letters, and every other frame showed the text part drawn and over the window's ends. Nothing is
+; drawn under the caps, so they are drawn once (sh_caps); what shows each pass is what the ST's shows.
 sh_scroll:
-        ld hl,112
-        ld a,175
-        ld bc,128 << 8 | 9
-        call fl_restore
-        ld a,(sh_len)
+        ld a,(sh_new)
+        ld hl,sh_len
+        or (hl)
+        ret z                           ; no text, and none posted: nothing to draw
+.wait:  ld a,$1e                        ; the video line: 256 on (bit 0) is below everything
+        call rdreg
+        rra
+        jr c,.draw
+        ld a,$1f
+        call rdreg
+        sub SH_LINE - SH_AHEAD - 2      ; 0 .. SH_AHEAD + 10: the display is coming, or here (2 lines more: the
+        cp SH_AHEAD + 2 + 9             ; raster moves on between this read and the drawing)
+        jr c,.wait
+.draw:  ld hl,sh_new
+        ld a,(hl)
         or a
-        jp z,.caps
-        ld hl,(sh_sx)                   ; x of the first character, relative to the window
+        jr z,.go
+        ld (hl),0                       ; a new text starts right of the window: the old one's out first
+        ld hl,SH_SCRL
+        ld a,175
+        ld bc,(SH_SCRR - SH_SCRL + 1) << 8 | 9
+        call fl_restore
+.go:    ld a,(sh_len)
+        or a
+        ret z
+        call sh_shift
+        ld hl,SH_SCRR - 1               ; the two columns at the right: empty, then the characters' parts in them
+        ld a,175
+        ld bc,2 << 8 | 9
+        call fl_restore
+        xor a
+        ld (b_skip),a
+        ld (b_h),a
+        ld hl,(sh_sx)                   ; x of the first character, from SH_SCRX
         ld (sh_cx),hl
         ld hl,sh_msg
 .ch:    ld a,(hl)
@@ -945,46 +988,33 @@ sh_scroll:
         inc hl
         push hl
         ld (sh_c),a
-        ld hl,(sh_cx)                   ; visible part of columns cx .. cx+8 in 0..127
-        ld de,8
+        ld hl,(sh_cx)                   ; its columns are cx .. cx + 8: t = cx less the x whose last column is the
+        ld de,SH_SCRX + 8 - (SH_SCRR - 1)   ; first of the two
         add hl,de
         bit 7,h
-        jr nz,.next                     ; all left of the window
+        jr nz,.next                     ; left of them
         ld a,h
         or a
-        jr nz,.stop
-        ld hl,(sh_cx)
-        bit 7,h
-        jr nz,.left
-        ld a,h
-        or a
-        jr nz,.stop
+        jr nz,.stop                     ; right of them, as the rest are
         ld a,l
-        cp 128
+        cp 10
         jr nc,.stop
-        xor a
-        ld (b_sx),a
-        ld a,128                        ; columns left in the window
-        sub l
-        cp 9
-        jr c,.w
-        ld a,9
-.w:     ld (b_w),a
-        ld a,l
-        jr .draw
-.left:  ld a,l                          ; cx < 0: skip -cx columns
-        neg
-        ld (b_sx),a
         ld b,a
-        ld a,9
-        sub b
-        ld (b_w),a
+        ld hl,SH_SCRR - 1
+        ld a,8
+        sub b                           ; its column in the first of the two: 8 - t
+        jr nc,.in
+        inc hl                          ; t = 9: its first column, in the second
         xor a
-.draw:  add a,112
-        ld l,a
-        ld h,0
-        xor a
-        ld (b_skip),a
+        ld (b_sx),a
+        jr .one
+.in:    ld (b_sx),a
+        ld a,b
+        or a
+        ld a,2
+        jr nz,.w
+.one:   ld a,1                          ; (t = 0: its last column alone)
+.w:     ld (b_w),a
         ld a,(sh_c)
         add a,SH_FONT & $ff
         ld c,a
@@ -1013,10 +1043,61 @@ sh_scroll:
         ld de,(sh_sx)
         add hl,de
         bit 7,h
-        jr z,.caps
+        ret z
         ld hl,128
         ld (sh_sx),hl
-.caps:  ld bc,SH_FIRST + 41
+        ret
+
+; the columns between the caps two to the left (the last two are left as they were), in the buffer on show
+sh_shift:
+        ld hl,SH_SCRL
+        ld b,SH_SCRR - SH_SCRL - 1
+.col:   push bc
+        push hl
+        call .at                        ; the column to fill in MMU7
+        nextreg $57,a
+        ld a,d
+        or $e0
+        ld d,a
+        push de
+        inc hl
+        inc hl
+        call .at                        ; the one two to its right in MMU6
+        nextreg $56,a
+        ld a,d
+        or $c0
+        ld h,a
+        ld l,e
+        pop de
+        ld bc,9
+        ldir
+        pop hl
+        inc hl
+        pop bc
+        djnz .col
+        ret
+; HL = column -> A = its page in buffer 0, D = the column in that page, E = the scroller's first row
+.at:    ld a,l
+        and 31
+        ld d,a
+        ld a,l
+        rlca
+        rlca
+        rlca
+        and 7
+        ld e,a
+        ld a,h
+        add a,a
+        add a,a
+        add a,a
+        or e
+        add a,L2_BANK0 * 2
+        ld e,175 + FL_TOP
+        ret
+
+; the caps over the window's ends (16 x 11 at (112, 174) and (224, 174))
+sh_caps:
+        ld bc,SH_FIRST + 41
         ld hl,112
         ld a,174
         call fl_blit
@@ -1320,6 +1401,7 @@ sh_bought:  ds 3
 sh_n:       db 0
 sh_off:     db 0
 sh_len:     db 0
+sh_new:     db 0                        ; a text was posted: sh_scroll empties the window first
 sh_sx:      dw 0
 sh_cx:      dw 0
 sh_c:       db 0

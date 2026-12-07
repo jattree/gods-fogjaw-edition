@@ -5,6 +5,8 @@
 - Fixed: in the shop, the scroller under the items lost the letters m to z ("Food" read "F  d"), or drew
   columns of garbage down the screen in their place once a guardian had been met (and at any time on some
   machines). Found and fixed by rygelda16th.
+- Fixed: once the same scroller had filled with letters, every other frame showed it half drawn, with letters
+  over the ends of its box. It is drawn whole, inside the box, every frame.
 - Border flash: a BORDER FLASH line in the options turns off the glow of the frame round the picture (red when
   you're hurt, gold for treasure, orange for a kill). On by default; saved with the other settings.
 - Smoother at 60 Hz: in busy scenes the work of a frame with a move in it did not fit the frame at 60 Hz and
