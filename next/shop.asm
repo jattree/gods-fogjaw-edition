@@ -35,8 +35,17 @@ shop_sprites:
         ld b,8
         jp fl_pages
 
+; the shop group's font reaches frame 613, past SPR_GRD_FIRST: spr_shop keeps spr_frame in the level bank meanwhile
 shop_run:
-        ld a,(g_password_start)
+        ld a,1
+        ld (spr_shop),a
+        call .run
+        push af
+        xor a
+        ld (spr_shop),a
+        pop af
+        ret
+.run:   ld a,(g_password_start)
         or a
         jr nz,.pw
         ld a,(g_level)                  ; the shopkeeper: this level's visit 0, then 1
