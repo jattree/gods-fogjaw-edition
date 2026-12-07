@@ -35,6 +35,7 @@ body { margin: 0; color: var(--ink); font: 1rem/1.5 system-ui, sans-serif; }
 h1, h2, h3, p { margin: 0; }
 .wordmark { display: block; font: italic 900 clamp(6.5rem, 12vw, 10.5rem)/.79 "Barlow Condensed", Impact, sans-serif; letter-spacing: -.037em; margin-left: -.04em; }
 .edition { display: block; color: var(--lime); font-size: clamp(.82rem, 1.6vw, 1.15rem); letter-spacing: .39em; line-height: 1.3; margin-top: 14px; }
+.version { text-transform: none; letter-spacing: .08em; opacity: .7; white-space: nowrap; }
 .hero-copy p { color: #cad0c2; max-width: 44ch; margin: 16px 0; }
 a { color: var(--lime); }
 .jump { width: fit-content; text-decoration: none; border-bottom: 1px solid #7d9c36; padding-bottom: 3px; font-weight: 650; font-size: .92rem; }
@@ -138,6 +139,7 @@ code, #log { font-family: var(--mono); font-size: .78rem; overflow-wrap: anywher
   .hero-copy p { max-width: 37ch; margin: 20px 0 10px; }
   .wordmark { font-size: clamp(4.8rem, 21vw, 6.4rem); }
   .edition { font-size: .68rem; letter-spacing: .25em; margin-top: 9px; }
+  .version { display: block; margin-top: 3px; }
   .platform { font-size: .75rem; letter-spacing: .04em; }
   .src { padding-inline: 13px; }
 }
