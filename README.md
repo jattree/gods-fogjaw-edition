@@ -2,6 +2,8 @@
   <img src="assets/readme/hero.svg" width="100%" alt="Gods - Fogjaw Edition. The Bitmap Brothers' 1991 platform game, rebuilt in new Z80N code for the ZX Spectrum Next, and more than a port, with your own disks supplying the levels. The original 16-bit game's 320 x 200 view is drawn beside the Next's taller 320 x 256 view.">
 </p>
 
+<p align="center"><a href="https://ko-fi.com/jonoverdoesit"><img src="https://img.shields.io/badge/Support%20JonOverDoesIt-Ko--fi-FF5E5B?logo=kofi&logoColor=white" alt="Support JonOverDoesIt on Ko-fi"></a></p>
+
 <p align="center">
   <a href="#quick-start-from-a-clone-to-the-card"><b>Quick start</b></a>
   &nbsp;·&nbsp; <a href="#what-you-need">What you need</a>
